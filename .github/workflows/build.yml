@@ -17,7 +17,6 @@ jobs:
           - { os: windows-latest, args: --win --x64 }
           - { os: macos-latest, args: --mac dmg --arm64 }
           - { os: macos-15-intel, args: --mac dmg --x64 }
-          - { os: ubuntu-latest, args: --linux --x64 }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -32,8 +31,6 @@ jobs:
           path: |
             dist/*.exe
             dist/*.dmg
-            dist/*.AppImage
-            dist/*.deb
       - if: runner.os == 'macOS'
         name: Essai de l'application compilée
         run: |
@@ -56,8 +53,17 @@ jobs:
       - if: runner.os == 'Linux'
         run: |
           sudo apt-get update -q && sudo apt-get install -yq xvfb openbox libxtst6 xdotool wmctrl
+          npx electron-builder --linux --x64 --publish never
+          export WEDO_EXE="$PWD/dist/linux-unpacked/wedo"
           xvfb-run -s "-screen 0 1920x1080x24" sh -c 'openbox >/dev/null 2>&1 & sleep 2; timeout -k 5 100 node test/e2e.mjs'
         env: { E2E_ARGS: --no-sandbox, VERBOSE: 1 }
       - if: runner.os == 'macOS'
         run: node test/e2e.mjs
         env: { VERBOSE: 1 }
+      - if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: WeDO-ubuntu-latest
+          path: |
+            dist/*.AppImage
+            dist/*.deb
