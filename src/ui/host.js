@@ -5,7 +5,7 @@ async function capture(displayId, withAudio) {
   const id = await api.invoke('source', displayId);
   // 120 demandés : à 60, la capture tombe à une image sur deux (décalage avec l’écran). L’encodeur limite à 60.
   const video = { mandatory: { chromeMediaSource: 'desktop', chromeMediaSourceId: id, maxWidth: 7680, maxHeight: 4320, maxFrameRate: 120 } };
-  if (withAudio) try {
+  if (withAudio && api.platform !== 'darwin') try { // macOS ne donne pas le son par cette méthode
     return await navigator.mediaDevices.getUserMedia({ audio: { mandatory: { chromeMediaSource: 'desktop' } }, video });
   } catch { /* son non disponible sur ce système */ }
   return navigator.mediaDevices.getUserMedia({ audio: false, video });

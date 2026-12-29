@@ -97,5 +97,13 @@ try {
   await until(() => V.js(`!document.getElementById('cover').hidden && !document.getElementById('retry').hidden`), 'arrêt par le contrôlé');
   await V.js(`document.getElementById('retry').click()`); await until(() => V.js(`document.getElementById('cover').hidden`), 'reconnexion');
   console.log('TOUT EST BON');
-} catch (e) { console.error('ÉCHEC', e); process.exitCode = 1; }
+} catch (e) {
+  console.error('ÉCHEC', e); process.exitCode = 1;
+  const look = async (port, match, code) => { try { console.log(match, JSON.stringify(await Promise.race([page(port, match).then(p => p.js(code)), sleep(4000).then(() => 'pas de réponse')]))); } catch (x) { console.log(match, String(x)); } };
+  if (!process.env.FPS_ONLY) await Promise.all([
+    look(9402, 'viewer.html', `({message:document.getElementById('msg').textContent,etat:pc?.connectionState,ecrans:screens,montres:shown,videos:[...document.querySelectorAll('video')].map(v=>v.videoWidth+'x'+v.videoHeight)})`),
+    look(9401, 'host.html', `(async()=>{const o={pairs:[...peers.values()].map(p=>({etat:p.pc.connectionState,pistes:p.slots.map(s=>s.track?.readyState+' '+s.track?.muted)}))};try{o.source=await api.invoke('source','');o.capture=(await capture('',false)).getVideoTracks()[0].getSettings()}catch(e){o.erreur=e.name+' '+e.message}return o})()`),
+    look(9401, 'home.html', `api.invoke('state').then(s=>({mac:s.mac,wayland:s.wayland,controle:s.guests}))`)
+  ]);
+}
 finally { for (const p of procs) p.kill(); await sleep(1500); fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 }); process.exit(); }

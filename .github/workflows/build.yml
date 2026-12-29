@@ -2,10 +2,13 @@
 name: Installateurs
 on:
   workflow_dispatch:
+    inputs:
+      essai_seul: { type: boolean, description: Essai réel uniquement (sans installateurs) }
   push:
     tags: ['v*']
 jobs:
   build:
+    if: ${{ !inputs.essai_seul }}
     strategy:
       fail-fast: false
       matrix:
