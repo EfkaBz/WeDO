@@ -67,7 +67,8 @@ try {
   const mouse = async (type, p, o = {}) => V.cmd('Input.dispatchMouseEvent', { type, ...p, ...o });
   const p = await to(150, 100);
   await mouse('mouseMoved', p); console.log('visé', JSON.stringify({ g, box, p }));
-  if (process.platform === 'linux') { await sleep(300); try { console.log('pointeur', execSync('xdotool getmouselocation; xdotool getactivewindow getwindowname; wmctrl -lG').toString()); } catch (e) { console.log(e.message); } }
+  await sleep(300);
+  if (process.platform === 'linux') { try { console.log('pointeur', execSync('xdotool getmouselocation; xdotool getactivewindow getwindowname; wmctrl -lG').toString()); } catch (e) { console.log(e.message); } }
   for (const n of [1, 2]) { await mouse('mousePressed', p, { button: 'left', clickCount: n }); await mouse('mouseReleased', p, { button: 'left', clickCount: n }); }
   await until(() => T.js(`document.hasFocus()&&log.some(l=>l[0]==='dblclick')`), 'double-clic dans la fenêtre témoin', 5000);
   await mouse('mouseWheel', p, { deltaX: 0, deltaY: 200 });
@@ -95,7 +96,7 @@ try {
 
   const X = await page(9401, 'banner.html'); await X.shot('bandeau.png');
   await B.js('refresh()'); await sleep(300); await B.shot('accueil2.png');
-  await X.js(`document.getElementById('stop').click()`);
+  X.js(`document.getElementById('stop').click()`).catch(() => {}); // sans attendre : le bandeau se ferme aussitôt
   await until(() => V.js(`!document.getElementById('cover').hidden && !document.getElementById('retry').hidden`), 'arrêt par le contrôlé');
   await V.js(`document.getElementById('retry').click()`); await until(() => V.js(`document.getElementById('cover').hidden`), 'reconnexion');
   console.log('TOUT EST BON');
