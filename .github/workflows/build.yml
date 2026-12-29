@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       essai_seul: { type: boolean, description: Essai réel uniquement (sans installateurs) }
+      systeme: { type: string, description: 'Système de l’essai (vide = Linux et Mac)' }
   push:
     tags: ['v*']
 jobs:
@@ -44,7 +45,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: ${{ fromJSON(inputs.systeme && format('["{0}"]', inputs.systeme) || '["ubuntu-latest","macos-latest"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
@@ -54,7 +55,7 @@ jobs:
       - run: npm ci
       - if: runner.os == 'Linux'
         run: |
-          sudo apt-get update -q && sudo apt-get install -yq xvfb openbox libxtst6
+          sudo apt-get update -q && sudo apt-get install -yq xvfb openbox libxtst6 xdotool wmctrl
           xvfb-run -s "-screen 0 1920x1080x24" sh -c 'openbox >/dev/null 2>&1 & sleep 2; timeout -k 5 100 node test/e2e.mjs'
         env: { E2E_ARGS: --no-sandbox, VERBOSE: 1 }
       - if: runner.os == 'macOS'

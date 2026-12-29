@@ -1,6 +1,6 @@
 // Test réel : deux WeDO sur cette machine (npm run e2e). Déplace vraiment la souris !
 // Variable WEDO_EXE : tester l'exécutable construit au lieu des sources.
-import { spawn } from 'node:child_process';
+import { spawn, execSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 import assert from 'node:assert/strict';
@@ -66,7 +66,8 @@ try {
   const to = (cx, cy) => V.js(`(()=>{const r=document.querySelector('video[data-id="'+screens[0].id+'"]').getBoundingClientRect();return {x:r.left+${(g.x + cx - box.x) / box.width}*r.width,y:r.top+${(g.y + cy - box.y) / box.height}*r.height}})()`);
   const mouse = async (type, p, o = {}) => V.cmd('Input.dispatchMouseEvent', { type, ...p, ...o });
   const p = await to(150, 100);
-  await mouse('mouseMoved', p);
+  await mouse('mouseMoved', p); console.log('visé', JSON.stringify({ g, box, p }));
+  if (process.platform === 'linux') { await sleep(300); try { console.log('pointeur', execSync('xdotool getmouselocation; xdotool getactivewindow getwindowname; wmctrl -lG').toString()); } catch (e) { console.log(e.message); } }
   for (const n of [1, 2]) { await mouse('mousePressed', p, { button: 'left', clickCount: n }); await mouse('mouseReleased', p, { button: 'left', clickCount: n }); }
   await until(() => T.js(`document.hasFocus()&&log.some(l=>l[0]==='dblclick')`), 'double-clic dans la fenêtre témoin', 5000);
   await mouse('mouseWheel', p, { deltaX: 0, deltaY: 200 });
@@ -104,6 +105,7 @@ try {
   if (!process.env.FPS_ONLY) await Promise.all([
     look(9402, 'viewer.html', `({message:document.getElementById('msg').textContent,etat:pc?.connectionState,ecrans:screens,montres:shown,videos:[...document.querySelectorAll('video')].map(v=>v.videoWidth+'x'+v.videoHeight)})`),
     look(9401, 'host.html', `(async()=>{const o={pairs:[...peers.values()].map(p=>({etat:p.pc.connectionState,pistes:p.slots.map(s=>s.track?.readyState+' '+s.track?.muted)}))};try{o.source=await api.invoke('source','');o.capture=(await capture('',false)).getVideoTracks()[0].getSettings()}catch(e){o.erreur=e.name+' '+e.message}return o})()`),
+    look(9403, 'data:', `({journal:log,focus:document.hasFocus(),x:screenX,y:screenY,ow:outerWidth,oh:outerHeight,iw:innerWidth,ih:innerHeight})`),
     look(9401, 'home.html', `api.invoke('state').then(s=>({mac:s.mac,wayland:s.wayland,controle:s.guests}))`)
   ]);
 }
