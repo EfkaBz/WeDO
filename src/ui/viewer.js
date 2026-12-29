@@ -80,6 +80,7 @@ function onControl(m) {
   if (m.t === 'clip') return api.send('viewer-clip', m.text);
   if (m.t === 'bye') { gone = true; return lost(); }
   if (m.t === 'sdp') return answerTo(m.d).then(d => say({ t: 'sdp', d }));
+  if (m.t === 'cur') { view.style.cursor = SHAPES.has(m.c) ? m.c : 'default'; return; }
   if (m.t !== 'screens') return;
   const first = !shown.length;
   screens = m.list; shown = m.shown;
@@ -87,6 +88,7 @@ function onControl(m) {
   buttons(); layout();
 }
 
+const SHAPES = new Set(['none', 'default', 'text', 'wait', 'crosshair', 'nwse-resize', 'nesw-resize', 'ew-resize', 'ns-resize', 'move', 'not-allowed', 'pointer', 'progress', 'help']);
 function ask(ids) { release(); wanted = ids; say({ t: 'show', ids }); }
 
 function buttons() {

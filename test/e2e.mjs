@@ -1,29 +1,9 @@
 // Test réel : deux WeDO sur cette machine (npm run e2e). Déplace vraiment la souris !
 // Variable WEDO_EXE : tester l'exécutable construit au lieu des sources.
-import { spawn, execSync } from 'node:child_process';
-import { createRequire } from 'node:module';
-import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
+import { execSync } from 'node:child_process';
+import fs from 'node:fs'; import path from 'node:path';
 import assert from 'node:assert/strict';
-const electron = createRequire(import.meta.url)('electron');
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'wedo-e2e-'));
-const shots = process.env.SHOTS || tmp;
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-const procs = [];
-function run(name, port, args) {
-  const exe = process.env.WEDO_EXE && args[0] === '.' ? process.env.WEDO_EXE : electron;
-  const p = spawn(exe, [...(exe === electron ? args : args.slice(1)), ...(process.env.E2E_ARGS?.split(' ') || []), `--remote-debugging-port=${port}`, `--user-data-dir=${path.join(tmp, name)}`], { stdio: ['ignore', 'pipe', 'pipe'] });
-  p.stderr.on('data', d => /DevTools listening/.test(d) || process.env.VERBOSE && console.log(`[${name}] ${d}`)); p.stdout.on('data', d => console.log(`[${name}] ${d}`));
-  procs.push(p); return port;
-}
-async function until(fn, what, ms = 25000) { const end = Date.now() + ms; let last; while (Date.now() < end) { try { const v = await fn(); if (v) return v; } catch (e) { last = e; } await sleep(200); } throw new Error('délai dépassé : ' + what + ' ' + (last?.message || '')); }
-async function page(port, match) {
-  const t = await until(async () => (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(t => t.type === 'page' && t.url.includes(match)), match);
-  const ws = new WebSocket(t.webSocketDebuggerUrl); await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
-  let n = 0; const wait = new Map(); ws.onmessage = e => { const m = JSON.parse(e.data); wait.get(m.id)?.(m); };
-  const cmd = (method, params = {}) => new Promise((r, j) => { const id = ++n; wait.set(id, m => (m.error ? j(new Error(m.error.message)) : r(m.result))); ws.send(JSON.stringify({ id, method, params })); });
-  return { cmd, js: async s => { const r = await cmd('Runtime.evaluate', { expression: s, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description); return r.result.value; },
-    shot: async f => fs.writeFileSync(path.join(shots, f), Buffer.from((await cmd('Page.captureScreenshot')).data, 'base64')) };
-}
+import { tmp, sleep, run, until, page, finish } from './lib.mjs';
 try {
   run('A', 9401, ['.']); run('B', 9402, ['.']); run('T', 9403, [path.join(import.meta.dirname, 'target.cjs')]);
   const A = await page(9401, 'home.html'), B = await page(9402, 'home.html'), T = await page(9403, 'data:');
@@ -74,6 +54,8 @@ try {
   await until(() => T.js(`document.hasFocus()&&log.some(l=>l[0]==='mouseup')`), 'premier clic', 5000); await sleep(700);
   for (const n of [1, 2]) { await mouse('mousePressed', p, { button: 'left', clickCount: n }); await mouse('mouseReleased', p, { button: 'left', clickCount: n }); }
   await until(() => T.js(`document.hasFocus()&&log.some(l=>l[0]==='dblclick')`), 'double-clic dans la fenêtre témoin', 5000);
+  // la forme du curseur suit : texte sur le champ de saisie (sous Windows)
+  if (process.platform === 'win32') await until(() => V.js(`getComputedStyle(document.querySelector('video')).cursor==='text'`), 'curseur texte', 3000);
   await mouse('mouseWheel', p, { deltaX: 0, deltaY: 200 });
   assert.ok(await T.js('document.hasFocus()'));
   const press = async (code, key, vk) => { for (const type of ['rawKeyDown', 'keyUp']) await V.cmd('Input.dispatchKeyEvent', { type, code, key, windowsVirtualKeyCode: vk }); };
@@ -113,4 +95,4 @@ try {
     look(9401, 'home.html', `api.invoke('state').then(s=>({mac:s.mac,wayland:s.wayland,controle:s.guests}))`)
   ]);
 }
-finally { for (const p of procs) p.kill(); await sleep(1500); fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 }); process.exit(); }
+finally { await finish(); }

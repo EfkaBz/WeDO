@@ -11,6 +11,11 @@ function windows() {
   const U = koffi.union('INPUT_U', { mi: MI, ki: KI });
   const INPUT = koffi.struct('INPUT', { type: 'uint32', u: U });
   const SendInput = u.func('uint32 __stdcall SendInput(uint32 n, INPUT *p, int size)');
+  koffi.struct('POINT', { x: 'int32', y: 'int32' });
+  const CI = koffi.struct('CURSORINFO', { size: 'uint32', flags: 'uint32', cursor: 'uintptr_t', at: 'POINT' });
+  const getCursor = u.func('bool __stdcall GetCursorInfo(_Inout_ CURSORINFO *ci)');
+  const loadCursor = u.func('uintptr_t __stdcall LoadCursorW(uintptr_t inst, uintptr_t id)');
+  const shapes = new Map(Object.entries({ 32512: 'default', 32513: 'text', 32514: 'wait', 32515: 'crosshair', 32642: 'nwse-resize', 32643: 'nesw-resize', 32644: 'ew-resize', 32645: 'ns-resize', 32646: 'move', 32648: 'not-allowed', 32649: 'pointer', 32650: 'progress', 32651: 'help' }).map(([id, css]) => [String(loadCursor(0, +id)), css]));
   const metric = u.func('int __stdcall GetSystemMetrics(int i)');
   const size = koffi.sizeof(INPUT);
   const mouse = (flags, dx = 0, dy = 0, data = 0) => SendInput(1, { type: 0, u: { mi: { dx, dy, data, flags, time: 0, extra: 0 } } }, size);
@@ -22,6 +27,11 @@ function windows() {
   let ax = 0, ay = 0;
   return {
     move,
+    shape() {
+      const ci = { size: koffi.sizeof(CI), flags: 0, cursor: 0, at: { x: 0, y: 0 } };
+      if (!getCursor(ci)) return 'default';
+      return ci.flags === 0 ? 'none' : shapes.get(String(ci.cursor)) || 'default'; // caché par un jeu ou une vidéo
+    },
     button(b, down, x, y) { move(x, y); const [f, d] = DOWN[b]; mouse(down ? f : f << 1, 0, 0, d); },
     wheel(dx, dy) {
       ax += dx * 1.2; ay -= dy * 1.2; // 100 px = un cran (120)
@@ -126,6 +136,8 @@ function get() {
   try { backend = { win32: windows, darwin: mac, linux }[process.platform](); } catch (e) { failure = e; console.error('contrôle indisponible :', e.message); }
   return backend;
 }
+
+export const cursorShape = () => get()?.shape?.() || 'default';
 
 // Un contrôleur par connexion : il sait ce qui est enfoncé et relâche tout à la fin.
 export function controller(swapCtrlMeta) {

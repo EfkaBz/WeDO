@@ -3,11 +3,11 @@ const peers = new Map();
 
 async function capture(displayId, withAudio) {
   const id = await api.invoke('source', displayId);
-  // 120 demandés : à 60, la capture tombe à une image sur deux (décalage avec l’écran). L’encodeur limite à 60.
+  // 120 demandés : à 60, la capture tombe à une image sur deux (décalage avec l'écran). L'encodeur limite à 60.
   const video = { mandatory: { chromeMediaSource: 'desktop', chromeMediaSourceId: id, maxWidth: 7680, maxHeight: 4320, maxFrameRate: 120 } };
-  if (withAudio && api.platform === 'win32') try { // ailleurs, demander le son bloque aussi l'image
+  if (withAudio && api.platform === 'win32') try { // le son n'est disponible que sous Windows
     return await navigator.mediaDevices.getUserMedia({ audio: { mandatory: { chromeMediaSource: 'desktop' } }, video });
-  } catch { /* son non disponible sur ce système */ }
+  } catch { /* pas de sortie audio */ }
   return navigator.mediaDevices.getUserMedia({ audio: false, video });
 }
 
@@ -80,7 +80,11 @@ async function tune(p) {
 }
 
 const say = (p, o) => p.ctl?.readyState === 'open' && p.ctl.send(JSON.stringify(o));
-const sendScreens = p => say(p, { t: 'screens', list: p.screens, shown: p.slots.filter(s => s.track).map(s => ({ id: s.id, mid: s.tx.mid })) });
+let cursor = 'default';
+const sendCursor = p => say(p, { t: 'cur', c: cursor });
+api.on('cursor', c => { cursor = c; peers.forEach(sendCursor); });
+
+const sendScreens = p => { sendCursor(p); say(p, { t: 'screens', list: p.screens, shown: p.slots.filter(s => s.track).map(s => ({ id: s.id, mid: s.tx.mid })) }); };
 
 // Affiche exactement ces écrans (un ou plusieurs).
 function show(p, ids) {

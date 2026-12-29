@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import * as settings from './settings.js';
 import { Signal } from './signal.js';
 import { listen, dial } from './link.js';
-import { controller } from './input.js';
+import { controller, cursorShape } from './input.js';
 import * as files from './files.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -16,6 +16,9 @@ const isMac = process.platform === 'darwin';
 const STUN = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
 
 app.commandLine.appendSwitch('disable-features', 'WebRtcHideLocalIpsWithMdns'); // sinon le réseau local n'est pas vu
+// Contrôle à distance et non vidéo : afficher chaque image dès sa réception, l'envoyer sans la lisser.
+// Sans cela, le délai mesuré passe de 65 ms à plus d'une seconde (npm run latence).
+app.commandLine.appendSwitch('force-fieldtrials', 'WebRTC-ForceSendPlayoutDelay/min_ms:0,max_ms:0/WebRTC-Video-Pacing/factor:20.0,max_delay:20ms/');
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 app.setAppUserModelId('app.wedo.desktop');
 
@@ -47,6 +50,7 @@ function start() {
 
   for (const ev of ['display-added', 'display-removed', 'display-metrics-changed']) screen.on(ev, () => hostWin?.webContents.send('wedo:screens', screens()));
   setInterval(syncClipboard, 500);
+  setInterval(watchCursor, 40);
   if (!process.argv.includes('--hidden')) showHome();
 }
 
@@ -93,7 +97,7 @@ function addGuest(link, info) {
   guests.set(link.sid, g);
   link.onMessage(m => {
     if (m.t === 'bye') return dropGuest(link.sid);
-    if (m.t === 'ready') return withHost(w => w.webContents.send('wedo:peer', link.sid, { ice: [...STUN, ...turn(), ...cleanIce(info?.ice)], screens: screens(), platform: process.platform, name: myName() }));
+    if (m.t === 'ready') return withHost(w => { cursor = null; w.webContents.send('wedo:peer', link.sid, { ice: [...STUN, ...turn(), ...cleanIce(info?.ice)], screens: screens(), platform: process.platform, name: myName() }); });
     hostWin?.webContents.send('wedo:signal', link.sid, m);
   });
   setTimeout(() => { if (!g.up) dropGuest(link.sid); }, 45000);
@@ -121,6 +125,13 @@ function dropGuest(sid) {
     const w = hostWin; hostWin = null;
     setTimeout(() => w && !w.isDestroyed() && w.destroy(), 500);
   }
+}
+// Le visiteur voit son propre curseur, sans retard : on lui envoie seulement la forme à lui donner.
+let cursor = null;
+function watchCursor() {
+  if (!hostWin || !guests.size) { cursor = null; return; }
+  const shape = cursorShape();
+  if (shape !== cursor) hostWin.webContents.send('wedo:cursor', cursor = shape);
 }
 const stopGuests = () => { for (const sid of [...guests.keys()]) dropGuest(sid); };
 

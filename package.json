@@ -1,7 +1,7 @@
 {
   "name": "wedo",
   "productName": "WeDO",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Bureau à distance gratuit, simple et chiffré pour Windows, macOS et Linux",
   "author": "WeDO",
   "license": "MIT",
@@ -13,7 +13,8 @@
     "test": "node --test test/unit.test.js",
     "dist": "electron-builder --publish never",
     "e2e": "node test/e2e.mjs",
-    "internet": "node test/internet.mjs"
+    "internet": "node test/internet.mjs",
+    "latence": "node test/latence.mjs"
   },
   "build": {
     "appId": "app.wedo.desktop",
