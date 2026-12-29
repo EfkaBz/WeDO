@@ -1,0 +1,46 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; media-src 'self' blob: mediastream:"><title>WeDO</title><link rel="stylesheet" href="style.css"></head>
+<body class="home">
+<section class="me">
+  <header>WeDO</header>
+  <div class="mid">
+    <h1>Cet ordinateur</h1>
+    <p class="hint">Donnez ces deux informations à la personne qui doit s'y connecter.</p>
+    <label>Identifiant</label>
+    <button class="big" id="myid" title="Copier"></button>
+    <label>Mot de passe</label>
+    <div class="pw"><button class="big small" id="mypw" title="Copier"></button>
+      <input id="pwedit" hidden maxlength="64" aria-label="Nouveau mot de passe">
+      <button class="link" id="pwchange">Choisir</button><button class="link" id="pwnew">Générer</button></div>
+    <p class="said" id="said" role="status"></p>
+  </div>
+  <footer><span id="status"></span></footer>
+</section>
+<main>
+  <button id="gear" class="ghost">Réglages</button>
+  <form id="form">
+    <h2>Contrôler un autre ordinateur</h2>
+    <label for="id">Identifiant</label>
+    <input id="id" inputmode="numeric" placeholder="123 456 789" maxlength="11" autocomplete="off" autofocus>
+    <label for="pw">Mot de passe</label>
+    <input id="pw" type="password" autocomplete="off">
+    <label class="check"><input type="checkbox" id="remember" checked>Se souvenir de cet ordinateur</label>
+    <button class="go" id="go">Se connecter</button>
+    <p class="err" id="err" role="alert"></p>
+  </form>
+  <div id="notices"></div>
+  <div id="recents"></div>
+</main>
+<dialog id="settings">
+  <h2>Réglages</h2>
+  <label class="check"><input type="checkbox" id="allow">Autoriser le contrôle de cet ordinateur</label>
+  <label class="check"><input type="checkbox" id="autostart">Démarrer WeDO avec l'ordinateur</label>
+  <details><summary>Relais pour réseaux difficiles</summary>
+    <p>Utile seulement si la connexion échoue entre deux réseaux (4G, entreprise). Il suffit de le renseigner sur un des deux ordinateurs.</p>
+    <label for="turl">Adresse TURN</label><input id="turl" placeholder="turn:exemple.com:3478">
+    <label for="tuser">Utilisateur</label><input id="tuser">
+    <label for="tpass">Mot de passe</label><input id="tpass" type="password">
+    <button id="tsave" class="plain">Enregistrer le relais</button><p class="err" id="terr" role="status"></p>
+  </details>
+  <div class="row"><small id="version"></small><button id="close" class="plain">Fermer</button></div>
+</dialog>
+<script src="home.js"></script></body></html>

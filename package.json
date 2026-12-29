@@ -1,0 +1,77 @@
+{
+  "name": "wedo",
+  "productName": "WeDO",
+  "version": "1.0.0",
+  "description": "Bureau à distance gratuit, simple et chiffré pour Windows, macOS et Linux",
+  "author": "WeDO",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "main": "src/main/index.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/unit.test.js",
+    "dist": "electron-builder --publish never",
+    "e2e": "node test/e2e.mjs",
+    "internet": "node test/internet.mjs"
+  },
+  "build": {
+    "appId": "app.wedo.desktop",
+    "productName": "WeDO",
+    "files": [
+      "src/**/*",
+      "build/icon.png",
+      "build/tray.png",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": true,
+      "artifactName": "WeDO-Installation-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "WeDO-Portable-${version}.${ext}"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "category": "public.app-category.utilities",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "extendInfo": {
+        "NSLocalNetworkUsageDescription": "WeDO se connecte à vos ordinateurs sur le réseau local.",
+        "NSAudioCaptureUsageDescription": "WeDO transmet le son de cet ordinateur pendant une connexion."
+      }
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Network",
+      "maintainer": "WeDO"
+    }
+  },
+  "dependencies": {
+    "@noble/curves": "^2.5.2",
+    "koffi": "^3.6.0",
+    "mqtt": "^5.18.1"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "homepage": "https://github.com/EfkaBz/WeDO"
+}

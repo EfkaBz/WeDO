@@ -1,0 +1,53 @@
+# Fabrique les installateurs Windows, macOS (Apple et Intel) et Linux sur GitHub.
+name: Installateurs
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, args: --win --x64 }
+          - { os: macos-latest, args: --mac dmg --arm64 }
+          - { os: macos-15-intel, args: --mac dmg --x64 }
+          - { os: ubuntu-latest, args: --linux --x64 }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci
+      - run: npm test
+      - run: npx electron-builder ${{ matrix.args }} --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WeDO-${{ matrix.os }}
+          path: |
+            dist/*.exe
+            dist/*.dmg
+            dist/*.AppImage
+            dist/*.deb
+  essai-reel:
+    # Deux WeDO connectés l'un à l'autre : image, souris, clavier, fichiers.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq xvfb openbox libxtst6
+          xvfb-run -s "-screen 0 1920x1080x24" sh -c 'openbox & sleep 2; node test/e2e.mjs'
+        env: { E2E_ARGS: --no-sandbox, VERBOSE: 1 }
+      - if: runner.os == 'macOS'
+        run: node test/e2e.mjs
+        env: { VERBOSE: 1 }

@@ -1,0 +1,18 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; media-src 'self' blob: mediastream:"><title>WeDO</title><link rel="stylesheet" href="style.css"></head>
+<body class="viewer">
+<nav id="bar">
+  <div class="who"><b id="name"></b><span id="ping"></span></div>
+  <div id="screens" role="group" aria-label="Écrans"></div>
+  <div class="tools"><button id="filesbtn">Fichiers</button><button id="mode" title="Fluide : 60 images par seconde. Net : texte plus précis.">Fluide</button><button id="full">Plein écran</button><button id="quit">Quitter</button></div>
+</nav>
+<div id="stage"><div id="view"></div><audio id="sound" autoplay></audio><div id="drop" hidden>Déposer pour envoyer dans Téléchargements</div>
+  <div id="cover"><p id="msg">Connexion…</p><button id="retry" class="go" hidden>Reconnecter</button></div></div>
+<section id="panel" hidden aria-label="Transfert de fichiers">
+  <div class="panes">
+    <div class="pane" id="local"></div>
+    <div class="arrows"><button id="send" title="Envoyer vers l'ordinateur distant">Envoyer →</button><button id="recv" title="Récupérer sur cet ordinateur">← Récupérer</button></div>
+    <div class="pane" id="remote"></div>
+  </div>
+</section>
+<div id="jobs"></div>
+<script src="files.js"></script><script src="viewer.js"></script></body></html>
