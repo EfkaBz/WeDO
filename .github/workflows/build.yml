@@ -33,6 +33,12 @@ jobs:
             dist/*.dmg
             dist/*.AppImage
             dist/*.deb
+      - if: runner.os == 'macOS'
+        name: Essai de l'application compilée
+        run: |
+          APP=$(ls -d dist/mac*/WeDO.app)
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          WEDO_EXE="$APP/Contents/MacOS/WeDO" node test/e2e.mjs
   essai-reel:
     # Deux WeDO connectés l'un à l'autre : image, souris, clavier, fichiers.
     strategy:
@@ -49,7 +55,7 @@ jobs:
       - if: runner.os == 'Linux'
         run: |
           sudo apt-get update -q && sudo apt-get install -yq xvfb openbox libxtst6
-          xvfb-run -s "-screen 0 1920x1080x24" sh -c 'openbox & sleep 2; node test/e2e.mjs'
+          xvfb-run -s "-screen 0 1920x1080x24" sh -c 'openbox >/dev/null 2>&1 & sleep 2; timeout -k 5 100 node test/e2e.mjs'
         env: { E2E_ARGS: --no-sandbox, VERBOSE: 1 }
       - if: runner.os == 'macOS'
         run: node test/e2e.mjs

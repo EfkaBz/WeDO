@@ -61,8 +61,9 @@ try {
   console.log('encodeur', JSON.stringify(await enc()));
 
   // souris et clavier : l'écran 1 est affiché, la fenêtre témoin y est posée
-  const g = await T.js(`({x:screenX+(outerWidth-innerWidth)/2,y:screenY+outerHeight-innerHeight-(outerWidth-innerWidth)/2,sx:screen.availLeft,sw:screen.width,sh:screen.height,st:screen.availTop})`);
-  const to = (cx, cy) => V.js(`(()=>{const r=document.querySelector('video[data-id="'+screens[0].id+'"]').getBoundingClientRect();return {x:r.left+${(g.x + cx - g.sx) / g.sw}*r.width,y:r.top+${(g.y + cy - g.st) / g.sh}*r.height}})()`);
+  const g = await T.js(`({x:screenX+(outerWidth-innerWidth)/2,y:screenY+outerHeight-innerHeight-(outerWidth-innerWidth)/2})`);
+  const box = await V.js('screens[0].box');
+  const to = (cx, cy) => V.js(`(()=>{const r=document.querySelector('video[data-id="'+screens[0].id+'"]').getBoundingClientRect();return {x:r.left+${(g.x + cx - box.x) / box.width}*r.width,y:r.top+${(g.y + cy - box.y) / box.height}*r.height}})()`);
   const mouse = async (type, p, o = {}) => V.cmd('Input.dispatchMouseEvent', { type, ...p, ...o });
   const p = await to(150, 100);
   await mouse('mouseMoved', p);
