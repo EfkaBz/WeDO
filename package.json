@@ -4,7 +4,7 @@
   "version": "1.0.1",
   "description": "Bureau à distance gratuit, simple et chiffré pour Windows, macOS et Linux",
   "author": "WeDO",
-  "license": "MIT",
+  "license": "GPL-3.0-only",
   "private": true,
   "type": "module",
   "main": "src/main/index.js",
@@ -23,7 +23,8 @@
       "src/**/*",
       "build/icon.png",
       "build/tray.png",
-      "package.json"
+      "package.json",
+      "LICENSE"
     ],
     "win": {
       "target": [
