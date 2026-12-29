@@ -69,6 +69,9 @@ try {
   await mouse('mouseMoved', p); console.log('visé', JSON.stringify({ g, box, p }));
   await sleep(300);
   if (process.platform === 'linux') { try { console.log('pointeur', execSync('xdotool getmouselocation; xdotool getactivewindow getwindowname; wmctrl -lG').toString()); } catch (e) { console.log(e.message); } }
+  // Premier clic : la fenêtre témoin prend le focus à WeDO (même machine), on laisse passer ce changement.
+  for (const type of ['mousePressed', 'mouseReleased']) await mouse(type, p, { button: 'left', clickCount: 1 });
+  await until(() => T.js(`document.hasFocus()&&log.some(l=>l[0]==='mouseup')`), 'premier clic', 5000); await sleep(700);
   for (const n of [1, 2]) { await mouse('mousePressed', p, { button: 'left', clickCount: n }); await mouse('mouseReleased', p, { button: 'left', clickCount: n }); }
   await until(() => T.js(`document.hasFocus()&&log.some(l=>l[0]==='dblclick')`), 'double-clic dans la fenêtre témoin', 5000);
   await mouse('mouseWheel', p, { deltaX: 0, deltaY: 200 });
